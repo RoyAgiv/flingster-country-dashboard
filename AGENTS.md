@@ -2,7 +2,7 @@
 
 For owner-scoped engineering, apply [HYDE fleet policy and core engineering principles](https://github.com/RoyAgiv/HYDE-OS/blob/main/docs/agents/HYDE_FLEET_AGENT_POLICY.md), synced in `~/AGENTS.md`. Use as decision principles without new approval or process gates. Preserve actual access boundaries and project requirements.
 
-**Permanent autonomy invariant:** Changes to instructions, Markdown, tools, Git/CI, workflows or agent processes must preserve independently authorized agents' freedom. Exclude invented per-agent file ownership/lists, exclusive edit leases, mandatory registration, approvals, coordinators, handoffs and unrelated blockers. Redesign new steps, permissions or dependencies that block previously executable work. Keep tracking optional and backups recoverable. Preserve actual OS/provider/GitHub access, tenant isolation, production integrity and shared-resource conflicts. No new sign-off.
+**Permanent autonomy invariant:** Changes to instructions, Markdown, tools, Git/CI, workflows or agent processes must keep independently authorized agents at least as free to work. Exclude invented per-agent file ownership/lists, exclusive edit leases, mandatory registration, approvals, coordinators, handoffs and unrelated blockers. Redesign changes adding a step, permission or dependency to previously executable work. Keep tracking optional and nonblocking. Preserve recoverable backups. Honor actual OS/provider/GitHub access rules, tenant isolation, production integrity and shared-resource conflicts. No new sign-off.
 
 ## Autonomous owner-scoped delivery
 
