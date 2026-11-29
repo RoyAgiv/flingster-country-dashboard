@@ -2,15 +2,15 @@
 
 **Live dashboard:** https://royagiv.github.io/flingster-country-dashboard/
 
-CountryPulse is a lightweight, searchable dashboard for activity **reported** by public Flingster-hosted endpoints. It is not affiliated with Flingster or DirtyRoulette, and reported numbers should not be represented as independently verified unique users.
+Search public Flingster-hosted activity reports. Independent dashboard, unaffiliated with Flingster/DirtyRoulette. Counts lack independent unique-user verification.
 
 ## Worldwide activity timeline (November 2026)
 
-The **Worldwide activity over time** panel sits below the summary cards and exposes actual observation timestamps for the chosen technical pool over **24 hours, 7 days or 30 days**. The chart disconnects observations separated by more than 90 minutes instead of drawing invented intermediate values. Its three KPI fields report the latest observed count, change between recorded endpoints and approximate sampling coverage relative to scheduled half-hour readings; partial coverage is explicitly shown. Live observations, when available, have a separate marker. Use the keyboard-accessible range control to inspect readings or export the selected observed points as CSV, retaining their pool and saved/live provenance.
+**Worldwide activity over time**, below summary cards, shows actual observed points for selected pool across **24 hours, 7 days or 30 days**. Break lines across >90-minute gaps. KPIs: latest count, first-to-last observed change, approximate coverage vs scheduled half-hours, including partial coverage. Live point separately marked when available. Keyboard-accessible range control and CSV export preserve timestamp, pool and saved/live provenance.
 
-The top navigation prioritizes Overview, Countries, Trends and Compare, with Networks, MatchLab and Sources in a **More** menu. On narrow phones the country table shows its primary three columns; the full details remain available in each country and in CSV export. Network history (about 2 MiB in November 2026) is requested only when Network Explorer is opened. The history and population requests allow conditional HTTP cache validation instead of forcing a fresh full transfer on every page load.
+Top nav: Overview, Countries, Trends, Compare. **More:** Networks, MatchLab, Sources. Narrow phones show primary three table columns; country details and CSV retain all fields. Fetch network history (~2 MiB in November 2026) only on Explorer open. History/population requests allow conditional HTTP cache validation.
 
-**Regression checks:** run `node --test tests/*.test.mjs` for deterministic tests. Run `npm install --no-save --no-package-lock playwright@1.57.0`, `npx playwright install chromium`, and `node scripts/browser-smoke.mjs` to run the independent local-fixture browser smoke test. GitHub Actions runs both suites on user-facing code changes; 30-minute historical data-only commits do not trigger the browser suite.
+**Regression checks:** `node --test tests/*.test.mjs` for deterministic tests. Install `npm install --no-save --no-package-lock playwright@1.57.0` and `npx playwright install chromium`, then `node scripts/browser-smoke.mjs` for separate local-fixture browser suite. GitHub Actions runs both on user-facing changes; 30-minute data-only commits skip browser tests.
 
 ## Dashboard
 
@@ -35,54 +35,36 @@ The top navigation prioritizes Overview, Countries, Trends and Compare, with Net
 
 ## Centered country explorer and population context
 
-Clicking any country opens a **centered, keyboard-accessible modal** that prioritizes the provider-reported online count, recent average, saved peak, and historical activity. The country popup uses a two-column chart layout on desktop and one column on mobile.
+Click country for centered keyboard-accessible modal: provider count, recent average, saved peak, historical activity. Two chart columns on desktop, one on mobile.
 
-Below the main metrics is a deliberately small context line comparing the **reported** country online count against that country's latest available World Bank population. It shows the fraction as a very small percentage and as reported online counts per million residents. This does **not** measure the actual penetration of Flingster among the country population; values are provider-reported and may include shared partner activity.
+Small context line compares reported online count with latest World Bank population as percentage and reported count per million. No measured Flingster penetration; numbers may include shared partner activity.
 
-A source-labeled **hypothetical gender/couples scenario calculator** supports the following starting assumptions:
+Source-labeled **hypothetical gender/couples calculator**:
 
-- **Flingster review** — DatingScout October 2026, 70% men, 30% women; couples share unreported.
-- **DirtyRoulette review** — Monkey App Alternatives, 85% men, 15% women; weak unverified methodology.
-- **Tinder example** — SwipeStats 2026 sample, 67% men, 33% women; a different platform, not a Flingster measurement.
-- **Custom assumptions** — editable women and couples shares, with men calculated as the remainder.
+- **Flingster review:** DatingScout October 2026, 70% men/30% women, couples unknown.
+- **DirtyRoulette review:** Monkey App Alternatives, 85% men/15% women, weak unverified method.
+- **Tinder example:** SwipeStats 2026, 67% men/33% women, different platform.
+- **Custom assumptions:** edit women/couples shares; men = remainder.
 
-A source option with 0% couples is only a modeling default, **not evidence that no couples are online**. All resulting counts are examples, not live gender/couple data. No public country-specific gender statistics are currently available.
+0% couples is a default assumption. Outputs are illustrative. Public country-specific gender counts unavailable.
 
-Country details also compare **Adult versus Default country share of each separate reported pool**, without interpreting it as user gender, tag demand, or distinct audience identity. The shared interest tags are suggestions rather than a verified popularity ranking, and some valid interests are missing from the suggestion list.
+Compare country share within separate Adult and Default pools. No inference of gender, tag demand or distinct audiences. Shared tag suggestions give no verified popularity ranking and omit some valid interests.
 
-Population reference values come from the [World Bank's Population, total indicator](https://data.worldbank.org/indicator/SP.POP.TOTL), refreshed approximately monthly through the existing GitHub Actions collector. Countries missing official data show an unavailable state rather than a fabricated population.
+[World Bank Population, total](https://data.worldbank.org/indicator/SP.POP.TOTL) refreshes roughly monthly through existing GitHub Actions collector. Show unavailable when official population is missing.
 
 ## Network Explorer and response identity
 
-The dashboard includes a compact expandable **Network Explorer** covering seven
-brands: Flingster, DirtyRoulette, Chatrandom, Camsurf, Shagle, Camgo, and Chatspin.
+Expandable **Network Explorer**: Flingster, DirtyRoulette, Chatrandom, Camsurf, Shagle, Camgo, Chatspin.
 
-- Six brands have validated technical activity feeds. DirtyRoulette is labeled
-  as a **shared Flingster Adult-feed alias**, not an independent seventh pool.
-- Default and provider-reported Combined (technical room: Default,Adult) can be
-  compared per brand. Their reported counts may overlap and **must never be added
-  together to infer unique people**.
-- Country-data SHA-256 fingerprints group exactly matching geographic snapshots.
-  Similar worldwide totals alone do not prove identical datasets.
-- The existing 30-minute GitHub workflow also collects compact network snapshots,
-  and a daily verified configuration snapshot tracks selected feature flags,
-  premium labels, token settings, and public interest suggestions.
-  Volatile visitor-region identifiers and member counters are not treated as
-  configuration changes.
-- The collector requires a known application name, expected brand identity,
-  a valid worldwide-country sum, and metadata that is not the three-member fallback.
-  The lightweight onlineCountries JSON reports ALL:0 and is used only as an
-  identity/metadata check, never a usable live online counter.
-- Temporarily unreachable brands are marked unavailable instead of reported as zero.
-  The optional network collector does not replace the verified Flingster country
-  history and does not force-push when Git has concurrent changes.
-- Chatspin reward figures are configuration values, not proof of redemption or
-  of free gender-filter access. Historic visit estimates are separate from
-  live online figures.
+- Six validated activity feeds. DirtyRoulette is **shared Flingster Adult-feed alias**.
+- Compare Default and provider Combined (technical room: Default,Adult) per brand. Overlap possible; never sum as unique people.
+- Group exact country snapshots by SHA-256. Similar totals alone prove no identity.
+- Existing 30-minute workflow captures compact network snapshots. Daily verified config snapshots cover selected flags, premium labels, token settings and interest suggestions; ignore volatile visitor-region IDs/member counters for change detection.
+- Require known app name, expected brand identity, valid worldwide-country sum and metadata beyond three-member fallback. onlineCountries JSON reports ALL:0; identity/metadata only, never live count.
+- Unreachable brand → unavailable. Optional collector preserves verified Flingster history and never force-pushes concurrent changes.
+- Chatspin reward settings prove neither redemption nor free gender filters. Historic visit estimates are separate from live counts.
 
-The shared data does not prove a common matchmaking queue or independent
-brand populations. The public feeds still do not show verified live gender,
-interest, or waiting-user totals.
+Shared data cannot establish common queue or independent brand populations. No verified live gender, interest or waiting-user totals.
 
 ## UX resilience and comparison
 
@@ -117,29 +99,29 @@ The collector still runs on the existing scheduled GitHub workflow. Gaps in the 
 
 ### Automatic collection (independent of the browser)
 
-A live browser tab checks the provider every 60 seconds **for display only**. Historical readings are instead saved to `data/history.json` by the existing `collect-and-deploy.yml` GitHub Actions workflow.
+Browser checks provider every 60 seconds for display only. Existing `collect-and-deploy.yml` workflow alone writes historical `data/history.json`.
 
-An audit on October 22, 2026 confirmed GitHub's best-effort cron schedule `7,37 * * * *` frequently omitted events, leaving only 15 saved readings across roughly 35 hours. We retain that cron as a fallback, but now also use the **always-on M4 Mac mini** as a small external half-hour trigger. Its macOS LaunchAgent `com.royagiv.countrypulse.dispatch` requests the existing GitHub `workflow_dispatch` at **:27 and :57 of each hour**, regardless of whether the dashboard is open. The M4 does **not** clone, rewrite, or deploy the CountryPulse repository, and no GitHub token is stored in the dispatch script. The normal workflow remains the sole authoritative collector and publisher.
+2026-10-22 audit: fallback cron `7,37 * * * *` missed events (15 readings in ~35 hours). Always-on M4 LaunchAgent `com.royagiv.countrypulse.dispatch` now requests existing `workflow_dispatch` at **:27/:57** even with dashboard closed. No M4 clone/rewrite/deploy or token in script. Workflow remains authoritative collector/publisher.
 
-Files tracked for recovery: `ops/countrypulse-dispatch.sh` and `ops/com.royagiv.countrypulse.dispatch.plist`. Identical deployed copies on the M4 are located at:
+Recovery files: `ops/countrypulse-dispatch.sh`, `ops/com.royagiv.countrypulse.dispatch.plist`. M4 paths:
 
 - `~/Library/Application Support/CountryPulse/dispatch-workflow.sh`
 - `~/Library/LaunchAgents/com.royagiv.countrypulse.dispatch.plist`
 - `~/Library/Logs/CountryPulse/dispatch-out.log` and `dispatch-error.log`
 
-Inspect the loaded service using `launchctl list com.royagiv.countrypulse.dispatch`. The agent runs as the logged-in M4 user and uses the existing `gh` authentication; the Mac must be powered on and logged in, and GitHub Actions runners must be available. The M4 power configuration was checked and reports `sleep 0` on AC power. If GitHub is down or the Mac is unreachable, collection can still be delayed. This is **not** a guarantee of exactly 48 successful snapshots every day.
+Inspect `launchctl list com.royagiv.countrypulse.dispatch`. Needs powered/logged-in M4 user with existing `gh` auth and available Actions runners. AC power reports `sleep 0`. GitHub or Mac outage delays collection; 48 daily captures are unguaranteed.
 
-A duplicate guard prevents an additional dispatch within 20 minutes of a recent successful dispatch. Independently, the collector rejects repeated readings within 25 minutes or the same half-hour window. The workflow uses a non-canceling concurrency group and ordinary, non-force Git pushes. A manual M4 dispatch on October 22, 2026 successfully completed both capture and deployment jobs.
+Reject dispatch within 20 minutes of recent success. Collector separately rejects reading within 25 minutes or same half-hour. Workflow uses non-canceling concurrency and non-force push. Manual M4 dispatch 2026-10-22 passed capture and deploy.
 
-Provider responses occasionally have inconsistent totals or duplicate country keys. The collector **rejects those readings** rather than inventing corrections, attempts up to three allowlisted hosts for each pool, and saves validated Adult history even if secondary pools are unavailable. When the provider remains invalid, GitHub Actions records a visible warning but can still deploy the updated UI with the last trusted data. Thus a successful deployment does **not** itself prove a new measurement was saved; check the freshness badge and the collector step's outcome.
+Reject inconsistent totals/duplicate countries without corrections. Try ≤3 allowlisted hosts per pool. Save validated Adult if secondary pools unavailable. Persistent invalidity raises visible warning; deploy may still use last trusted data. Verify new sample via freshness badge and collector step, independently of deployment success.
 
 ### Country table columns
 
-The main table now includes **Δ users (~30m)**, **Δ %**, and **current representative local time** alongside the existing reported counts and world share. Each delta is compared only against a valid earlier snapshot of the *same pool* from **18 to 42 minutes** before the observation. A dash means no suitable baseline was collected (or the country is missing from it), **not zero change**. Cell tooltips show the actual elapsed minutes, previous count, and baseline timestamp. You can sort by biggest gains and drops.
+Columns include **Δ users (~30m)**, **Δ %**, representative current local time, reported counts and global share. Compare valid same-pool baseline 18–42 minutes earlier. Dash = missing valid baseline/country, never zero change. Tooltip shows actual elapsed minutes, previous count and baseline timestamp. Sort gains/drops.
 
-The local-time column uses an IANA timezone for a representative city (e.g. New York for the United States) and refreshes every minute while the page is visible. Countries with multiple time zones are handled in more detail inside the country popup. Local clocks are live but are **not** the timestamps of the reported activity numbers.
+Use representative-city IANA zone (e.g. New York for United States). Refresh live clocks every visible minute, independently of activity timestamps. Country popup covers multiple zones in more detail.
 
-The table CSV includes the delta, percentage, representative city and time, exact source observation timestamp, exact comparison timestamp, and elapsed minutes. A collection-health badge shows the last saved observation's age and gap; it warns when sampling is late. No missing samples are backfilled with fabricated values.
+CSV includes delta, percent, representative city/time, exact observation/comparison timestamps and elapsed minutes. Collection-health badge shows last save age/gap and late warning. Never fabricate missing samples.
 
 ## Collection
 
@@ -163,7 +145,7 @@ Historical chart comparisons and peak-hour conclusions improve only after enough
 
 ### Collection recovery and isolation
 
-The scheduled capture runs only deterministic core collector tests before requesting live data. UI and optional network regressions run independently on code changes; a partially unavailable brand is not a test failure. The primary history is committed before optional network and population refreshes. A current country comparison requires an aligned same-pool reading from the prior day; a stale saved comparison is never presented as yesterday's live change. Health is specific to the selected pool, and missing intervals are not backfilled.
+Scheduled capture runs deterministic core collector tests before live reads. Code changes run UI/optional-network tests separately. Partial brand unavailability is nonfatal. Commit primary history before optional network/population refresh. Day comparison needs aligned same-pool prior day; never label stale saved comparison as yesterday's live change. Report selected-pool health; leave gaps unfilled.
 
 ### Dashboard productivity tools
 
