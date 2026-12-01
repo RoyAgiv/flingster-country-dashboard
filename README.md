@@ -1,5 +1,8 @@
 # CountryPulse
 
+<p><img src="assets/logo.svg" width="72" height="72" alt="flingster-country-dashboard project logo"></p>
+
+
 **Live dashboard:** https://royagiv.github.io/flingster-country-dashboard/
 
 Search public Flingster-hosted activity reports. Independent dashboard, unaffiliated with Flingster/DirtyRoulette. Counts lack independent unique-user verification.
