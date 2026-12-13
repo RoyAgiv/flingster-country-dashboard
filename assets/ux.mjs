@@ -53,13 +53,13 @@ function Create_Quick_Navigation() {
     });
     return Link;
   }
-  for(const [Id,Text] of [["world","Overview"],["countries","Countries"],["trends","Trends"],["Country_Compare","Compare"]]){
+  for(const [Id,Text] of [["world","Overview"],["countries","Find a country"],["rankings","Rankings"],["trends","Movers"]]){
     Links.append(Navigation_Link(Id,Text));
   }
   const More=Element("details","Quick_Nav_More");
-  const More_Summary=Element("summary","Quick_Nav_Link","More");
+  const More_Summary=Element("summary","Quick_Nav_Link","Explore further");
   const More_Items=Element("div","Quick_Nav_More_Items");
-  for(const [Id,Text] of [["Network_Explorer","Networks"],["MatchLab","MatchLab"],["More_Data","Sources"]]){
+  for(const [Id,Text] of [["Country_Compare","Compare"],["Network_Explorer","Networks"],["MatchLab","MatchLab"],["More_Data","Sources"]]){
     More_Items.append(Navigation_Link(Id,Text));
   }
   More.append(More_Summary,More_Items);
@@ -251,7 +251,9 @@ function Create_Compare() {
   Body.append(Description,Toolbar,Context,Results);
   Render_Comparison_History=Create_Comparison_History(Body,Panel);
   Panel.append(Summary,Body);
-  document.querySelector(".Content_Grid").after(Panel);
+  const Explore_Further = document.getElementById("Explore_Further");
+  if (Explore_Further) Explore_Further.append(Panel);
+  else document.querySelector(".Content_Grid")?.after(Panel);
 
   const Country_Header = document.querySelector(".Insight_Title_Row");
   if(Country_Header){
@@ -327,7 +329,8 @@ function Render_Compare() {
     const Title=Element("div","Compare_Title",Item.Name);
     const Value=Element("strong","Compare_Big",Format_Number.format(Item.Count));
     const Share=Element("span","Compare_Small",Format_Share.format(Item.World_Share)+"% of selected pool");
-    const Change=Element("span","Compare_Change",Item.Change===null?"Change: more history needed":
+    const Change=Element("span","Compare_Change",Item.Change===null?"Change: no aligned baseline (missing, not zero)":
+      Item.Change_Percent===null?Format_Signed(Item.Change)+" (percent undefined from a zero baseline)":
       Format_Signed(Item.Change)+" ("+Format_Signed(Number(Item.Change_Percent.toFixed(1)),"%")+")");
     Change.dataset.direction=Item.Change===null?"neutral":Item.Change>=0?"up":"down";
     const Baseline=Element("span","Compare_Small",Item.Compared_At?
@@ -357,9 +360,25 @@ function Update_Compare_On_Reading(Event_Object) {
   Refresh_Compare();
 }
 
+function Establish_Reading_Order() {
+  // Landing order: worldwide trend -> find a country -> rankings/movers -> Explore further.
+  const Grid = document.querySelector(".Content_Grid");
+  const Table_Panel = document.querySelector('.Panel[aria-label="All countries"]');
+  const Explore = document.getElementById("Explore_Further");
+  if (Grid && Table_Panel) Grid.before(Table_Panel);
+  if (Grid && Explore) Grid.after(Explore);
+  if (Explore) {
+    for (const Id of ["Country_Compare", "Network_Explorer", "MatchLab", "More_Data"]) {
+      const Node = document.getElementById(Id);
+      if (Node && Node.parentElement !== Explore) Explore.append(Node);
+    }
+  }
+}
+
 function Setup() {
   Create_Quick_Navigation();
   Create_Compare();
+  Establish_Reading_Order();
   Create_View_Actions();
   Create_Collection_Panel(document.querySelector(".History_Strip"));
   window.addEventListener("countrypulse:data",Update_Compare_On_Reading);

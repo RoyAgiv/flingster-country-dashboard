@@ -2,10 +2,12 @@ import {
   Known_Brands, Shared_Alias, Find_Exact_Dataset_Groups,
   Summarize_Network_Overlap, Compare_Config_States,
 } from "./network-utils.mjs";
+import { Fetch_Json_With_Timeout, Validate_Network_Payload } from "./data-loading.mjs";
 
 const Number_Formatter = new Intl.NumberFormat("en-US");
 const Explorer = document.createElement("details");
 let Network_Document = null;
+let Network_Etag = null;
 let Last_Network_Load = 0;
 let Network_Loading = false;
 let Country_History = Array.isArray(window.CountryPulse_History) ? window.CountryPulse_History : [];
@@ -279,23 +281,33 @@ function Render_Network() {
     "Last saved "+Date_Label+" · expected roughly every 30 minutes; GitHub jobs may be delayed.";
 }
 
-async function Load_Network_Data() {
-  if (Network_Loading || (Network_Document && Date.now()-Last_Network_Load < 10 * 60 * 1000)) return;
+async function Load_Network_Data(Force_Reload = false) {
+  if (Network_Loading || (!Force_Reload && Network_Document && Date.now()-Last_Network_Load < 10 * 60 * 1000)) return;
   Network_Loading = true;
+  const Status = document.getElementById("Network_Status");
+  if (Status) Status.textContent = "Loading saved network snapshots…";
   try {
-    const Response = await fetch("./data/network.json",{cache:"no-cache"});
-    if (!Response.ok) throw Error("HTTP "+Response.status);
-    const Data = await Response.json();
-    if (Data.schema!==1 || !Array.isArray(Data.snapshots) ||
-        !Array.isArray(Data.config_history)) throw Error("Unexpected data format");
-    Network_Document=Data;
+    const Result = await Fetch_Json_With_Timeout(globalThis.fetch, "./data/network.json", {
+      Headers: Network_Etag ? { "If-None-Match": Network_Etag } : {},
+    });
+    if (Result.Not_Modified) {
+      Last_Network_Load = Date.now();
+      if (Network_Document) Render_Network();
+      return;
+    }
+    if (Result.Etag) Network_Etag = Result.Etag;
+    Network_Document = Validate_Network_Payload(Result.Data);
     Last_Network_Load=Date.now();
     Render_Network();
   } catch (Error_Object) {
     document.getElementById("Network_Preview").textContent="History unavailable";
     document.getElementById("Network_Status").textContent="Could not read saved network snapshots";
-    document.getElementById("Network_Exact_Groups").replaceChildren(
-      Make_Element("div","Network_Empty","Network data is temporarily unavailable. Main country data still works."));
+    const Empty = Make_Element("div","Network_Empty","Network data is temporarily unavailable. Main country data still works.");
+    const Retry = Make_Element("button","Secondary_Button","Retry network history");
+    Retry.type = "button";
+    Retry.addEventListener("click", () => Load_Network_Data(true));
+    Empty.append(Retry);
+    document.getElementById("Network_Exact_Groups").replaceChildren(Empty);
   } finally {
     Network_Loading = false;
   }
@@ -328,7 +340,9 @@ function Setup_Network_Explorer() {
         '<span>Brand traffic and membership are not live unique-user counts. Historical datasets may include affiliate relationships.</span>'+
       '</div>'+
     '</div>';
-  document.querySelector(".Content_Grid").after(Explorer);
+  const Explore_Further = document.getElementById("Explore_Further");
+  if (Explore_Further) Explore_Further.append(Explorer);
+  else document.querySelector(".Content_Grid")?.after(Explorer);
   for (const Button of document.querySelectorAll("#Network_Tabs button")) {
     Button.addEventListener("keydown",(Event_Object)=>{
       if(!["ArrowRight","ArrowLeft","ArrowDown","ArrowUp"].includes(Event_Object.key))return;

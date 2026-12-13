@@ -13,6 +13,17 @@
 .Stats .Card_Note{color:#a0b8c6}
 .Pool_Toolbar{margin:4px 0 10px}
 .Pool_Inline_Hint{width:100%;font-size:12px;color:#a6c6ce;line-height:1.4}
+.Source_Caveat{border:1px solid #7a5c2e;background:rgba(188,129,42,.12);color:#f0d9ac;border-radius:11px;padding:11px 14px;font-size:13px;line-height:1.55;margin:0 0 14px}
+.Source_Caveat strong{color:#ffe3ae}
+.Table_Time_Note{margin:0 0 10px;font-size:12px;line-height:1.55;color:#a9c2cf}
+.Country_Details_Button{flex:0 0 auto;margin-left:auto;min-width:36px;min-height:36px;border:1px solid #375467;border-radius:8px;background:#162c3b;color:#d9f6ef;font-size:18px;line-height:1;padding:4px 8px}
+.Country_Details_Button:hover{background:#234051}
+.Country_Details_Button:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #9dece0;outline-offset:2px}
+#Explore_Further{margin-top:20px}
+.Explore_Head{margin:0 0 12px}
+.Explore_Head h2{font-size:20px}
+#Explore_Further .Network_Explorer,#Explore_Further .Compare_Panel,#Explore_Further #MatchLab{margin-bottom:17px}
+#Explore_Further #More_Data{margin-bottom:17px}
 .Status[data-state="saved"]{color:#f1d5ab;border-color:#705b3d;background:#2a292b}
 .Status[data-state="saved"] .Status_Dot{background:#f1c37c;box-shadow:0 0 0 3px rgba(241,195,124,.1)}
 .Data_Empty_State{display:grid;justify-items:center;align-content:center;gap:12px;min-height:185px;padding:20px 10px;text-align:center;color:#bfd5dc;font-size:13px}
@@ -133,7 +144,7 @@
  .Quick_Nav{padding:6px 0;row-gap:5px}
  .Quick_Nav_Links{gap:1px;justify-content:space-between}
  .Quick_Nav_Link{font-size:11px!important;padding:7px 8px!important}
- .Quick_Nav_More_Items{left:auto;right:0}
+ .Quick_Nav_More_Items{left:0;right:auto;max-width:calc(100vw - 24px)}
  #countries .Table_Scroll{max-height:540px;overflow-x:hidden}
  #countries table{min-width:0;table-layout:fixed;width:100%}
  #countries th:nth-child(1),#countries td:nth-child(1),
@@ -238,4 +249,12 @@
  #countries table[data-ranking-metric=population] td:nth-child(4){display:none}
  #countries table[data-ranking-metric=population] th:nth-child(6),
  #countries table[data-ranking-metric=population] td:nth-child(6){display:table-cell;width:28%;text-align:right}
+}
+
+/* Phone-first discovery: sticky header inside the scroll box, no page overflow. */
+@media(max-width:620px){
+ #countries .Table_Scroll th{position:sticky;top:0;z-index:2}
+ #countries .Country_Details_Button{min-width:40px;min-height:40px}
+ #countries tbody tr{min-height:48px}
+ .Source_Caveat{font-size:12px;padding:10px 12px}
 }

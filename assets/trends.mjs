@@ -3,6 +3,7 @@ import {
   Calculate_Country_Movers,
   Calculate_Member_Growth,
 } from "./trends-utils.mjs";
+import { Get_Replica_Check, Summarize_Server_Agreement } from "./provenance-utils.mjs";
 
 const Formatter = new Intl.NumberFormat("en-US");
 const Pool_Buttons = Array.from(document.querySelectorAll(".Pool_Tab"));
@@ -125,9 +126,13 @@ function Render_Quality() {
     ". This suggests systematic rounding/scaling. Counts are not independently audited." :
     "Values are reported by the provider, not independently verified unique-user counts.";
   const Foot = document.getElementById("Trend_Quality_Foot");
-  Foot.textContent = Quality.Pattern ?
+  const Latest_Check = Get_Replica_Check(Historical_Snapshots, Current_Data.Room);
+  const Agreement = Summarize_Server_Agreement(Latest_Check?.checks?.[Current_Data.Room]);
+  const Replica_Note = Agreement.Status === "divergent" ? "Servers disagree — treat trends as provisional · " :
+    Latest_Check && Math.floor(Date.now() / 1000) - Latest_Check.t > 7200 ? "Server check stale · " : "";
+  Foot.textContent = Replica_Note + (Quality.Pattern ?
     "Possible scaling (×" + Quality.Factor + ") in low counts · trends are approximate." :
-    "Site-reported activity · trends are approximate, not verified headcounts.";
+    "Site-reported activity · trends are approximate, not verified headcounts.");
 }
 
 function Render_Movers() {
@@ -155,14 +160,20 @@ function Render_Movers() {
     return;
   }
   const Elapsed_Minutes = Math.max(0, Math.round((Now_Seconds - Result.Baseline.t) / 60));
-  Trend_Status.textContent = Result.Rises.length + " rising · " + Result.Falls.length + " falling";
+  const Coverage = Result.Coverage;
+  const Baseline_Label = new Date(Result.Baseline.t * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  Trend_Status.textContent = Result.Rises.length + " rising · " + Result.Falls.length + " falling · baseline " + Baseline_Label +
+    (Coverage?.Stale ? " · stale baseline" : "");
   const Global_Difference = Current_Data.Online_Total - Result.Baseline.n;
   const Global_Percent = Math.round(Global_Difference / Result.Baseline.n * 1000) / 10;
   const Gap_Label = Elapsed_Minutes >= 1440 ? Math.round(Elapsed_Minutes / 1440) + "d" :
     Elapsed_Minutes >= 60 ? Math.round(Elapsed_Minutes / 60) + "h" : Elapsed_Minutes + "m";
   Global_Change.textContent = Format_Signed(Global_Difference) + " (" +
     Format_Signed(Global_Percent, "%") + ") vs " + Gap_Label + " earlier";
-  Trend_Window_Label.textContent = "Compared with " + Gap_Label + " earlier in " + Current_Data.Room + " · countries ≥25 in both readings.";
+  Trend_Window_Label.textContent = "Compared with " + Gap_Label + " earlier (" + Baseline_Label + ") in " + Current_Data.Room +
+    " · " + Coverage.Compared + " of " + Coverage.Eligible + " countries compared (" + Coverage.Coverage_Percent + "%)" +
+    (Coverage.State === "partial" ? " · partial: missing baselines are not zero change" : "") +
+    " · countries ≥25 in both readings. Gaps are not interpolated.";
   Render_Mover_List(Trend_Rises, Result.Rises, "up");
   Render_Mover_List(Trend_Falls, Result.Falls, "down");
 }

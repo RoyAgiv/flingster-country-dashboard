@@ -47,7 +47,9 @@ Panel.innerHTML = `
       <button type="button" id="World_Export" class="Secondary_Button" disabled>Download timeline CSV</button>
     </div>
   </div>`;
-document.querySelector(".Stats").after(Panel);
+const World_Anchor = document.querySelector(".Source_Caveat") || document.querySelector(".Pool_Toolbar");
+if (World_Anchor) World_Anchor.after(Panel);
+else document.querySelector(".Stats")?.after(Panel);
 
 const Chart = Panel.querySelector("#World_Chart");
 const Scrubber = Panel.querySelector("#World_Scrubber");
@@ -119,9 +121,12 @@ function Render_Chart() {
   Text("World_Coverage", Stats.observed ? Stats.coverage + "%" : "—");
   Text("World_Coverage_Context", Stats.sampledSlots + " of ~" + Stats.expected +
     " scheduled half-hour slots in range");
-  Text("World_Series_Status", Pool + " pool · " + Stats.observed + " observed readings · " +
+  Text("World_Series_Status", Pool + " pool · " + Stats.mode +
+    (Stats.coverage_state === "partial" ? " · partial coverage" : "") +
+    (Stats.stale ? " · latest reading may be stale" : "") +
+    " · " + Stats.observed + " observed readings · " +
     Stats.gaps + (Stats.gaps === 1 ? " internal gap" : " internal gaps") +
-    (Stats.lastAgeSeconds !== null && Stats.lastAgeSeconds > 5400 ? " · latest reading may be stale" : ""));
+    (Stats.last_observed_at ? " · last observed " + Date_Label(Stats.last_observed_at) : ""));
   Text("World_Methodology", "Provider-reported totals (not verified unique people). " +
     "Gaps over 90 minutes are disconnected; coverage is approximate against a 30-minute target. " +
     "No missing readings or historical pool values are invented.");

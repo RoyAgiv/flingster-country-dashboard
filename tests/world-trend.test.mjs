@@ -93,7 +93,8 @@ Test("dashboard keeps the global panel wired, allows manual recovery and defers 
   Assert.match(Html, /assets\/world-trend\.css/);
   Assert.match(Insights, /countrypulse:reload-history/);
   Assert.match(Insights, /countrypulse:history-failed/);
-  Assert.match(Insights, /fetch\(Historical_Url, \{ cache: "no-cache" \}\)/);
+  Assert.match(Insights, /Fetch_Json_With_Timeout\(globalThis\.fetch, Historical_Url/);
+  Assert.match(Insights, /Validate_History_Payload/);
   Assert.match(Network, /if \(Explorer\.open\) Load_Network_Data\(\)/);
   Assert.doesNotMatch(Network, /\n  Load_Network_Data\(\);\n  setInterval/);
   Assert.match(Ux, /\["world","Overview"\]/);
