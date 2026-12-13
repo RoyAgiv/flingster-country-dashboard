@@ -1,5 +1,8 @@
 // Pure, source-honest world activity history helpers.
 // Counts are provider-reported pool totals, never verified distinct users.
+import { Classify_World_State } from "./coverage-utils.mjs";
+
+export { Classify_World_State };
 export const WORLD_WINDOWS = Object.freeze({ "24h": 86400, "7d": 7 * 86400, "30d": 30 * 86400 });
 export const TARGET_SAMPLE_SECONDS = 1800;
 export const MAX_CONNECTED_GAP_SECONDS = 90 * 60;
@@ -40,22 +43,38 @@ export function Summarize_World_Readings(Readings, Range, Now_Seconds) {
   const Window_Seconds = WORLD_WINDOWS[Range] || WORLD_WINDOWS["24h"];
   const Start = Now_Seconds - Window_Seconds;
   const Expected = Math.ceil(Window_Seconds / TARGET_SAMPLE_SECONDS);
-  const Slots = new Set(Readings.filter(Point => Point.t >= Start && Point.t <= Now_Seconds)
+  const By_Time = new Map();
+  for (const Point of Array.isArray(Readings) ? Readings : []) {
+    if (!Point || !Number.isSafeInteger(Point.t) || !Number.isSafeInteger(Point.n) || Point.n < 0) continue;
+    const Prior = By_Time.get(Point.t);
+    if (!Prior || Point.kind === "live" || Prior.kind !== "live") By_Time.set(Point.t, Point);
+  }
+  const Ordered = [...By_Time.values()].sort((First, Second) => First.t - Second.t);
+  const Slots = new Set(Ordered.filter(Point => Point.t >= Start && Point.t <= Now_Seconds)
     .map(Point => Math.min(Expected - 1, Math.floor((Point.t - Start) / TARGET_SAMPLE_SECONDS))));
-  const First = Readings[0] || null;
-  const Latest = Readings.at(-1) || null;
+  const First = Ordered[0] || null;
+  const Latest = Ordered.at(-1) || null;
   const Difference = First && Latest && First !== Latest ? Latest.n - First.n : null;
   let Gaps = 0;
-  for (let Index = 1; Index < Readings.length; Index++) {
-    if (Readings[Index].t - Readings[Index - 1].t > MAX_CONNECTED_GAP_SECONDS) Gaps++;
+  for (let Index = 1; Index < Ordered.length; Index++) {
+    if (Ordered[Index].t - Ordered[Index - 1].t > MAX_CONNECTED_GAP_SECONDS) Gaps++;
   }
+  const Coverage = Math.round(100 * Slots.size / Expected);
+  const Last_Age = Latest ? Math.max(0, Now_Seconds - Latest.t) : null;
+  const World_State = Classify_World_State({
+    Observed: Ordered.length, Coverage_Percent: Coverage,
+    Last_Age_Seconds: Last_Age, Has_Live: Ordered.some(Point => Point.kind === "live"),
+  });
   return {
     first: First, latest: Latest, difference: Difference,
     percent: Difference !== null && First.n > 0 ? 100 * Difference / First.n : null,
-    observed: Readings.length, expected: Expected, sampledSlots: Slots.size,
-    coverage: Math.round(100 * Slots.size / Expected),
+    observed: Ordered.length, expected: Expected, sampledSlots: Slots.size,
+    coverage: Coverage,
     gaps: Gaps,
-    lastAgeSeconds: Latest ? Math.max(0, Now_Seconds - Latest.t) : null,
+    lastAgeSeconds: Last_Age,
+    last_observed_at: Latest?.t ?? null,
+    mode: World_State.Mode, stale: World_State.Stale, coverage_state: World_State.Coverage_State,
+    readings: Ordered,
   };
 }
 

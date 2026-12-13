@@ -55,12 +55,16 @@ export function Compare_Countries(Country_Rows, Historical_Snapshots, Room, Obse
     const Current = Country_Rows.find((Row) => Row.Code === Code);
     if (!Current) return null;
     const Earlier = Baseline?.c?.[Code];
-    const Change = Number.isSafeInteger(Earlier) && Earlier > 0 ? Current.Count - Earlier : null;
+    const Change = Number.isSafeInteger(Earlier) && Earlier >= 0 && Number.isSafeInteger(Current.Count)
+      ? Current.Count - Earlier : null;
     return {
       ...Current,
       World_Share: Total > 0 ? Current.Count / Total * 100 : null,
-      Change, Change_Percent: Change !== null ? Change / Earlier * 100 : null,
+      // A zero baseline has a definable difference but no percent; missing stays null.
+      Change, Change_Percent: Change !== null && Earlier > 0 ? Change / Earlier * 100 : null,
       Compared_At: Change !== null ? Baseline.t : null,
+      Baseline: Change !== null ? Earlier : null,
+      Baseline_State: !Baseline ? "missing" : Change === null ? "missing" : "aligned",
     };
   }).filter(Boolean);
 }

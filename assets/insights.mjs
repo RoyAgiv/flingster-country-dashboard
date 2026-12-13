@@ -4,6 +4,7 @@ import { Age_Label } from "./reliability-utils.mjs";
 import { Calculate_Thirty_Minute_Changes, Compute_Collection_Health } from "./country-table-metrics.mjs";
 import { Get_Country_Time_Zones } from "./country-timezones.mjs";
 import { Render_Country_Clocks, Refresh_Country_Clocks, Render_Interactive_History, Render_Interactive_Hours } from "./history-explorer.mjs";
+import { Fetch_Json_With_Timeout, Validate_History_Payload } from "./data-loading.mjs";
 
 const Format_Number = new Intl.NumberFormat("en-US");
 const Browser_Timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -26,6 +27,8 @@ let Selected_Timezone = "local";
 let Selected_Country_Zone = null;
 let Selected_Day_Filter = "all";
 let History_Ready = false;
+let History_Etag = null;
+let History_Loading = false;
 let Favorite_Country_Codes = [];
 
 try {
@@ -334,15 +337,20 @@ function Update_History_Status() {
 }
 
 async function Load_History() {
+  if (History_Loading) return;
+  History_Loading = true;
   try {
-    const Response = await fetch(Historical_Url, { cache: "no-cache" });
-    if (!Response.ok) throw new Error("History returned HTTP " + Response.status);
-    const Payload = await Response.json();
-    if (!Payload || Payload.schema !== 1 || !Array.isArray(Payload.snapshots)) throw new Error("Unexpected data format");
-    Historical_Snapshots = Payload.snapshots
-      .filter((Snapshot) => Snapshot && Number.isSafeInteger(Snapshot.t) && Number.isSafeInteger(Snapshot.n) &&
-        Snapshot.c && typeof Snapshot.c === "object")
-      .sort((First, Second) => First.t - Second.t);
+    const Result = await Fetch_Json_With_Timeout(globalThis.fetch, Historical_Url, {
+      Headers: History_Etag ? { "If-None-Match": History_Etag } : {},
+    });
+    if (Result.Not_Modified) {
+      History_Ready = true;
+      window.dispatchEvent(new CustomEvent("countrypulse:history", { detail: { Historical_Snapshots } }));
+      Update_History_Status();
+      return;
+    }
+    if (Result.Etag) History_Etag = Result.Etag;
+    Historical_Snapshots = Validate_History_Payload(Result.Data);
     History_Ready = true;
     window.CountryPulse_History = Historical_Snapshots;
     window.dispatchEvent(new CustomEvent("countrypulse:history", { detail: { Historical_Snapshots } }));
@@ -350,10 +358,13 @@ async function Load_History() {
     Render_Favorites();
     if (Selected_Country_Code) Render_Country();
   } catch (Error_Object) {
+    // Timeout, offline or corrupt JSON: keep any previous history and the live overview.
     const Element = document.getElementById("History_Coverage");
     Element.textContent = Historical_Snapshots.length ? "Showing previous history · refresh later" :
       "History temporarily unavailable · live counts still work";
     window.dispatchEvent(new CustomEvent("countrypulse:history-failed"));
+  } finally {
+    History_Loading = false;
   }
 }
 

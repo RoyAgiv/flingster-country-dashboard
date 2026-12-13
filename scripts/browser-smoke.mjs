@@ -70,6 +70,30 @@ try {
     document.getElementById("World_Coverage")?.textContent?.includes("%") &&
     document.querySelector("#Country_Table tr[data-country-code]"), null, {timeout:20000});
   Assert.equal(Network_Requests, 0, "network history must not load on landing");
+  const Hierarchy = await Page.evaluate(() => {
+    const Following = Node.DOCUMENT_POSITION_FOLLOWING;
+    const Before = (First, Second) => Boolean(First && Second &&
+      (First.compareDocumentPosition(Second) & Following));
+    const World = document.getElementById("world");
+    const Stats = document.querySelector(".Stats");
+    const Countries = document.getElementById("countries");
+    const Rankings = document.getElementById("rankings");
+    const Explore = document.getElementById("Explore_Further");
+    return {
+      caveat: document.querySelector(".Source_Caveat")?.textContent.includes("not independently verified unique people"),
+      worldBeforeStats: Before(World, Stats),
+      countriesBeforeRankings: Before(Countries, Rankings),
+      rankingsBeforeExplore: Before(Rankings, Explore),
+      exploreGroups: ["Country_Compare", "Network_Explorer", "MatchLab", "More_Data"]
+        .every((Id) => Explore?.querySelector("#" + Id)),
+      detailsButtons: document.querySelectorAll(".Country_Details_Button").length,
+    };
+  });
+  Assert.deepEqual(Hierarchy, {
+    caveat: true, worldBeforeStats: true, countriesBeforeRankings: true,
+    rankingsBeforeExplore: true, exploreGroups: true, detailsButtons: Hierarchy.detailsButtons,
+  });
+  Assert.ok(Hierarchy.detailsButtons > 0, "each country row needs a drill-down control");
   Assert.equal(await Page.locator("#World_Chart path.World_Line").count() >= 2, true,
     "timeline segments must break over missing history");
   Assert.equal(await Page.locator("#World_Export").isEnabled(), true);
@@ -121,7 +145,8 @@ try {
   const More = Page.locator(".Quick_Nav_More");
   Assert.equal(await More.isVisible(), true);
   await More.locator("summary").click();
-  Assert.equal(await More.locator(".Quick_Nav_More_Items a").count(), 3);
+  Assert.equal(await More.locator(".Quick_Nav_More_Items a").count(), 4);
+  Assert.ok((await More.locator("summary").textContent()).includes("Explore further"));
   await Page.locator("#Network_Explorer > summary").click();
   await Page.waitForFunction(() => document.querySelector("#Network_Preview")?.textContent?.includes("History unavailable"));
   Assert.equal(Network_Requests, 1, "expanded Network Explorer should fetch on demand");
@@ -136,6 +161,14 @@ try {
     }));
     Assert.ok(Overflow.document <= Overflow.viewport + 1,
       Width + "px: page-wide horizontal overflow " + JSON.stringify(Overflow));
+    if (Width === 390) {
+      const Mobile_Table = await Page.evaluate(() => ({
+        clockDisplay: getComputedStyle(document.querySelector("#countries th:nth-child(7)")).display,
+        headerPosition: getComputedStyle(document.querySelector("#countries th")).position,
+      }));
+      Assert.equal(Mobile_Table.clockDisplay, "none", "390px: live-clock column must be hidden in the compact table");
+      Assert.equal(Mobile_Table.headerPosition, "sticky", "390px: table header must stay sticky while scrolling");
+    }
     await Page.screenshot({path:resolve(Artifact_Dir, "dashboard-" + Width + ".png"), fullPage:false});
   }
   // Country deep links work independently of a search or a pre-existing browser view.
@@ -144,7 +177,7 @@ try {
     document.querySelector("#Insight_Sticky_Value")?.textContent?.includes("Default"));
   Assert.equal(await Page.locator("#Insight_Close").isVisible(),true);
   Assert.deepEqual(Errors, [], "unexpected JavaScript exceptions: " + Errors.join("; "));
-  console.log("Browser smoke passed: data fallback, gap-aware charts, keyboard country search, watchlist, pool coverage, filtered CSV, population ranking, country deep links, lazy network and 1440/768/390px layouts.");
+  console.log("Browser smoke passed: hierarchy (caveat/world/find/rankings/Explore further), data fallback, gap-aware charts, keyboard country search, watchlist, pool coverage, filtered CSV, population ranking, country deep links, lazy network and 1440/768/390px layouts.");
 } finally {
   if (Browser) await Browser.close();
   await new Promise(Resolve => Server.close(Resolve));

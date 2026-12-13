@@ -34,11 +34,19 @@ export function Calculate_Thirty_Minute_Changes(Country_Rows, Historical_Snapsho
       });
     }
   }
+  const Eligible = Array.isArray(Country_Rows)
+    ? Country_Rows.filter((Row) => Row && Number.isSafeInteger(Row.Count) && Row.Count >= 0).length : 0;
   return {
     Baseline,
     Elapsed_Minutes: Baseline ? Math.round((Observed_At_Seconds - Baseline.t) / 60) : null,
     Observed_At: Observed_At_Seconds,
     Changes,
+    Coverage: {
+      Compared: Changes.size, Eligible,
+      Coverage_Percent: Eligible ? Math.round(Changes.size / Eligible * 1000) / 10 : null,
+      Baseline_At: Baseline?.t ?? null,
+      State: !Baseline ? "missing" : Changes.size < Eligible ? "partial" : "complete",
+    },
   };
 }
 
@@ -52,9 +60,9 @@ export function Get_Representative_Country_Time(Country_Code, Now_Milliseconds =
 
 export function Compute_Collection_Health(Historical_Snapshots, Now_Seconds = Math.floor(Date.now() / 1000), Pool_Name = null) {
   const Samples = Pool_Name ? Get_Pool_Snapshots(Historical_Snapshots, Pool_Name) : Historical_Snapshots;
-  const Recent_Times = (Array.isArray(Samples) ? Samples : [])
+  const Recent_Times = [...new Set((Array.isArray(Samples) ? Samples : [])
     .map((Snapshot) => Snapshot?.t)
-    .filter((Time) => Number.isSafeInteger(Time) && Time > 0 && Time <= Now_Seconds + 60)
+    .filter((Time) => Number.isSafeInteger(Time) && Time > 0 && Time <= Now_Seconds + 60))]
     .sort((First, Second) => First - Second);
   if (!Recent_Times.length) return { Status: "unknown", Age_Minutes: null, Last_Time: null, Gap_Minutes: null };
   const Last_Time = Recent_Times.at(-1);

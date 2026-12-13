@@ -1,3 +1,5 @@
+import { Build_Trend_Coverage } from "./coverage-utils.mjs";
+
 export const Pool_Names = ["Adult", "Default", "Combined"];
 export const Comparison_Intervals = {
   recent: { Seconds: null, Tolerance: 18000, Label: "Last saved" },
@@ -16,10 +18,12 @@ export function Get_Pool_Reading(Snapshot, Room = "Adult") {
 
 export function Get_Pool_Snapshots(Historical_Snapshots, Room = "Adult") {
   if (!Array.isArray(Historical_Snapshots)) return [];
-  return Historical_Snapshots
-    .map((Snapshot) => Get_Pool_Reading(Snapshot, Room))
-    .filter(Boolean)
-    .sort((First, Second) => First.t - Second.t);
+  const By_Time = new Map();
+  for (const Snapshot of Historical_Snapshots) {
+    const Reading = Get_Pool_Reading(Snapshot, Room);
+    if (Reading) By_Time.set(Reading.t, Reading); // out-of-order safe; duplicates: last wins
+  }
+  return [...By_Time.values()].sort((First, Second) => First.t - Second.t);
 }
 
 export function Find_Comparison_Snapshot(Historical_Snapshots, Room, Now_Seconds, Interval = "recent") {
@@ -40,10 +44,15 @@ export function Find_Comparison_Snapshot(Historical_Snapshots, Room, Now_Seconds
 }
 
 export function Calculate_Country_Movers(Country_Rows, Historical_Snapshots, Room, Now_Seconds, Interval = "recent") {
+  const Rows = Array.isArray(Country_Rows) ? Country_Rows : [];
+  const Eligible = Rows.filter((Row) => Row && Number.isSafeInteger(Row.Count) && Row.Count >= 0).length;
   const Baseline = Find_Comparison_Snapshot(Historical_Snapshots, Room, Now_Seconds, Interval);
-  if (!Baseline) return { Baseline: null, Rises: [], Falls: [], Changes: new Map() };
+  if (!Baseline) return {
+    Baseline: null, Rises: [], Falls: [], Changes: new Map(),
+    Coverage: Build_Trend_Coverage({ Baseline_At: null, Observed_At: Now_Seconds, Eligible, Compared: 0, Window: Interval }),
+  };
   const Changes = new Map();
-  for (const Country_Row of Country_Rows) {
+  for (const Country_Row of Rows) {
     if (!Country_Row || !Number.isInteger(Country_Row.Count) ||
       !Object.hasOwn(Baseline.c, Country_Row.Code)) continue;
     const Before = Baseline.c[Country_Row.Code];
@@ -57,7 +66,13 @@ export function Calculate_Country_Movers(Country_Rows, Historical_Snapshots, Roo
     .sort((First, Second) => Second.Difference - First.Difference || Second.Percent - First.Percent);
   const Falls = [...Changes.values()].filter((Item) => Item.Difference < 0)
     .sort((First, Second) => First.Difference - Second.Difference || First.Percent - Second.Percent);
-  return { Baseline, Rises, Falls, Changes };
+  return {
+    Baseline, Rises, Falls, Changes,
+    Coverage: Build_Trend_Coverage({
+      Baseline_At: Baseline.t, Observed_At: Now_Seconds,
+      Eligible, Compared: Changes.size, Window: Interval,
+    }),
+  };
 }
 
 export function Analyze_Count_Quality(Country_Counts, Historical_Snapshots = [], Room = "Adult") {

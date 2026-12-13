@@ -101,7 +101,8 @@ Test("table, CSV export and launchd dispatch remain wired without secrets", asyn
   const Script = await readFile(new URL("../ops/countrypulse-dispatch.sh", import.meta.url), "utf8");
   const Plist = await readFile(new URL("../ops/com.royagiv.countrypulse.dispatch.plist", import.meta.url), "utf8");
   Assert.match(Html, /id="Table_Comparison_Head"/);
-  Assert.match(Html, /Local time/);
+  Assert.match(Html, /Local clock \(live\)/);
+  Assert.match(Html, /Table_Time_Note/);
   Assert.match(Html, /Table_Change_Pct/);
   Assert.match(Html, /Change percent \(~30m\)/);
   Assert.match(Html, /colspan="7"/);
